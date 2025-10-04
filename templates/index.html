@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Detector</title>
+
+  <!-- Bootstrap CSS -->
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.0/css/bootstrap.min.css">
+  <!-- jQuery -->
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+  <!-- Bootstrap JS -->
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.0/js/bootstrap.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      {% if data.weather_gradient %}
+      background: {{data.weather_gradient}};
+      {% else %}
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      {% endif %}
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      transition: background 0.8s ease;
+    }
+
+    /* Animated background particles */
+    .particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .particle {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 50%;
+      animation: float 15s infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) translateX(0); }
+      25% { transform: translateY(-100px) translateX(50px); }
+      50% { transform: translateY(-200px) translateX(-50px); }
+      75% { transform: translateY(-100px) translateX(100px); }
+    }
+
+    .content-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Navbar Styling */
+    .navbar-custom {
+      background: linear-gradient(90deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.3) 100%);
+      backdrop-filter: blur(20px);
+      padding: 20px 0;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      border: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .navbar-custom .brand-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .navbar-custom h1 {
+      color: white;
+      font-weight: 800;
+      font-size: 2.5em;
+      text-shadow: 3px 3px 6px rgba(0,0,0,0.4);
+      letter-spacing: 2px;
+      margin: 0;
+      animation: glow 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes glow {
+      from { text-shadow: 3px 3px 6px rgba(0,0,0,0.4), 0 0 10px rgba(255,255,255,0.3); }
+      to { text-shadow: 3px 3px 6px rgba(0,0,0,0.4), 0 0 20px rgba(255,255,255,0.6); }
+    }
+
+    .weather-icon-large {
+      font-size: 2.5em;
+      animation: bounce 2s ease-in-out infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    /* Search Container */
+    .search-container {
+      margin-top: 60px;
+      margin-bottom: 40px;
+    }
+
+    .search-box {
+      background: rgba(255, 255, 255, 0.98);
+      padding: 45px;
+      border-radius: 30px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      animation: slideDown 0.6s ease;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-50px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .search-box h2 {
+      text-align: center;
+      margin-bottom: 30px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 700;
+      font-size: 2em;
+    }
+
+    .search-box input[type="text"] {
+      height: 60px;
+      font-size: 18px;
+      border: 2px solid #e0e0e0;
+      border-radius: 50px 0 0 50px;
+      padding: 0 30px;
+      transition: all 0.3s ease;
+      font-weight: 500;
+    }
+
+    .search-box input[type="text"]:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 20px rgba(102, 126, 234, 0.4);
+      outline: none;
+      transform: scale(1.02);
+    }
+
+    .search-box .btn {
+      height: 60px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      border-radius: 0 50px 50px 0;
+      padding: 0 35px;
+      transition: all 0.3s ease;
+      font-weight: 600;
+    }
+
+    .search-box .btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+    }
+
+    .search-box .btn i {
+      font-size: 22px;
+    }
+
+    /* Error Message */
+    .error-message {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+      color: white;
+      padding: 20px 30px;
+      border-radius: 15px;
+      margin-top: 20px;
+      text-align: center;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(255, 107, 107, 0.3);
+      animation: shake 0.5s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+
+    /* Weather Card */
+    .weather-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.92) 100%);
+      padding: 50px;
+      border-radius: 30px;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+      margin-top: 40px;
+      margin-bottom: 50px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      animation: fadeInUp 0.8s ease;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(50px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* City Header */
+    .city-header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding-bottom: 30px;
+      border-bottom: 2px solid rgba(102, 126, 234, 0.2);
+    }
+
+    .city-header h1 {
+      font-size: 3.5em;
+      font-weight: 800;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 15px;
+      animation: slideIn 0.6s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .city-header .country-flag {
+      font-size: 2em;
+      margin-left: 15px;
+    }
+
+    .city-header .timestamp {
+      color: #666;
+      font-size: 1em;
+      font-weight: 500;
+      margin-top: 10px;
+    }
+
+    /* Main Weather Display */
+    .main-weather {
+      text-align: center;
+      padding: 40px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 25px;
+      color: white;
+      margin-bottom: 40px;
+      box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .main-weather::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+      animation: rotate 20s linear infinite;
+    }
+
+    @keyframes rotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .main-weather-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .weather-icon-display {
+      font-size: 8em;
+      margin-bottom: 20px;
+      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .main-temperature {
+      font-size: 5em;
+      font-weight: 800;
+      margin: 20px 0;
+      text-shadow: 3px 3px 6px rgba(0,0,0,0.2);
+    }
+
+    .weather-description {
+      font-size: 2em;
+      font-weight: 600;
+      text-transform: capitalize;
+      margin-bottom: 15px;
+      letter-spacing: 2px;
+    }
+
+    .feels-like {
+      font-size: 1.3em;
+      opacity: 0.95;
+      font-weight: 500;
+    }
+
+    .temp-range {
+      font-size: 1.2em;
+      margin-top: 15px;
+      opacity: 0.9;
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    /* Weather Info Grid */
+    .weather-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 25px;
+      margin-top: 30px;
+    }
+
+    .info-item {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(118, 75, 162, 0.95) 100%);
+      padding: 30px;
+      border-radius: 20px;
+      color: white;
+      text-align: center;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .info-item::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    .info-item:hover::before {
+      left: 100%;
+    }
+
+    .info-item:hover {
+      transform: translateY(-10px) scale(1.05);
+      box-shadow: 0 15px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .info-item i {
+      font-size: 2.5em;
+      margin-bottom: 15px;
+      opacity: 0.9;
+    }
+
+    .info-item h3 {
+      font-size: 1em;
+      font-weight: 600;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      opacity: 0.95;
+    }
+
+    .info-item h5 {
+      font-size: 2em;
+      font-weight: 800;
+      margin: 0;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .info-item .sub-value {
+      font-size: 0.9em;
+      opacity: 0.85;
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    /* Special Info Boxes */
+    .sun-times {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      margin-top: 30px;
+    }
+
+    .sun-time-box {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      padding: 30px;
+      border-radius: 20px;
+      color: white;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(240, 147, 251, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .sun-time-box:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 40px rgba(240, 147, 251, 0.4);
+    }
+
+    .sun-time-box i {
+      font-size: 3em;
+      margin-bottom: 15px;
+    }
+
+    /* Loading Animation */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: white;
+      font-size: 1.5em;
+    }
+
+    .loading.active {
+      display: block;
+    }
+
+    .spinner {
+      border: 5px solid rgba(255, 255, 255, 0.3);
+      border-top: 5px solid white;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .navbar-custom h1 {
+        font-size: 1.8em;
+      }
+
+      .search-box {
+        padding: 30px 20px;
+      }
+
+      .weather-card {
+        padding: 30px 20px;
+      }
+
+      .city-header h1 {
+        font-size: 2.5em;
+      }
+
+      .main-temperature {
+        font-size: 3.5em;
+      }
+
+      .weather-icon-display {
+        font-size: 5em;
+      }
+
+      .weather-info {
+        grid-template-columns: 1fr;
+      }
+
+      .sun-times {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Additional Sections */
+    .additional-info {
+      margin-top: 40px;
+      padding-top: 40px;
+      border-top: 2px solid rgba(102, 126, 234, 0.2);
+    }
+
+    .section-title {
+      font-size: 1.8em;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 25px;
+      text-align: center;
+      position: relative;
+    }
+
+    .section-title::after {
+      content: '';
+      display: block;
+      width: 80px;
+      height: 4px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      margin: 15px auto 0;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Animated Background Particles -->
+  <div class="particles">
+    <div class="particle" style="width: 10px; height: 10px; left: 10%; animation-delay: 0s;"></div>
+    <div class="particle" style="width: 15px; height: 15px; left: 20%; animation-delay: 2s;"></div>
+    <div class="particle" style="width: 8px; height: 8px; left: 30%; animation-delay: 4s;"></div>
+    <div class="particle" style="width: 12px; height: 12px; left: 40%; animation-delay: 1s;"></div>
+    <div class="particle" style="width: 10px; height: 10px; left: 50%; animation-delay: 3s;"></div>
+    <div class="particle" style="width: 14px; height: 14px; left: 60%; animation-delay: 5s;"></div>
+    <div class="particle" style="width: 9px; height: 9px; left: 70%; animation-delay: 2.5s;"></div>
+    <div class="particle" style="width: 11px; height: 11px; left: 80%; animation-delay: 1.5s;"></div>
+    <div class="particle" style="width: 13px; height: 13px; left: 90%; animation-delay: 4.5s;"></div>
+  </div>
+
+  <div class="content-wrapper">
+    <!-- Navigation -->
+    <nav class="navbar-custom">
+      <div class="container">
+        <div class="row">
+          <div class="col-md-12">
+            <div class="brand-container">
+              <span class="weather-icon-large">🌤️</span>
+              <h1>Weather Detector</h1>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Search Section -->
+    <div class="container search-container">
+      <div class="row">
+        <div class="col-md-6 col-md-offset-3 col-sm-8 col-sm-offset-2">
+          <div class="search-box">
+            <h2><i class="fas fa-search"></i> Search Weather</h2>
+            <form action="" method="post" id="weatherForm">
+              {% csrf_token %}
+              <div class="input-group">
+                <input type="text" class="form-control" name="city"
+                       placeholder="Enter city name (e.g., London, New York, Tokyo)"
+                       required autocomplete="off">
+                <div class="input-group-btn">
+                  <button class="btn btn-default" type="submit">
+                    <i class="fas fa-search"></i>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            {% if error %}
+            <div class="error-message">
+              <i class="fas fa-exclamation-triangle"></i> {{ error }}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div class="container">
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Fetching weather data...</p>
+      </div>
+    </div>
+
+    <!-- Weather Data Display -->
+    {% if data.country_code %}
+    <div class="container">
+      <div class="row">
+        <div class="col-md-10 col-md-offset-1">
+          <div class="weather-card">
+            <!-- City Header -->
+            <div class="city-header">
+              <h1>
+                <i class="fas fa-map-marker-alt"></i> {{ data.city }}, {{ data.country_code }}
+                <span class="country-flag">🌍</span>
+              </h1>
+              <p class="timestamp">
+                <i class="far fa-clock"></i> {{ data.timestamp }}
+              </p>
+              <p style="color: #888; font-size: 0.95em; margin-top: 8px;">
+                <i class="fas fa-globe"></i> Coordinates: {{ data.coordinate_lat }}°N, {{ data.coordinate_lon }}°E
+              </p>
+            </div>
+
+            <!-- Main Weather Display -->
+            <div class="main-weather">
+              <div class="main-weather-content">
+                <div class="weather-icon-display">
+                  <img src="http://openweathermap.org/img/wn/{{ data.weather_icon }}@4x.png"
+                       alt="{{ data.weather_description }}"
+                       style="width: 180px; height: 180px;">
+                </div>
+                <div class="main-temperature">
+                  {{ data.temp_celsius }}°C
+                  <span style="font-size: 0.5em; opacity: 0.8;">/ {{ data.temp_fahrenheit }}°F</span>
+                </div>
+                <div class="weather-description">
+                  {{ data.weather_description }}
+                </div>
+                <div class="feels-like">
+                  <i class="fas fa-temperature-high"></i> Feels like {{ data.feels_like_celsius }}°C ({{ data.feels_like_fahrenheit }}°F)
+                </div>
+                <div class="temp-range">
+                  <span><i class="fas fa-arrow-down"></i> Min: {{ data.temp_min_celsius }}°C</span>
+                  <span><i class="fas fa-arrow-up"></i> Max: {{ data.temp_max_celsius }}°C</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Detailed Weather Information -->
+            <div class="additional-info">
+              <h2 class="section-title">Atmospheric Conditions</h2>
+              <div class="weather-info">
+                <div class="info-item">
+                  <i class="fas fa-tint"></i>
+                  <h3>Humidity</h3>
+                  <h5>{{ data.humidity }}%</h5>
+                  <p class="sub-value">
+                    {% if data.humidity < 30 %}
+                    Low - Dry conditions
+                    {% elif data.humidity < 60 %}
+                    Moderate - Comfortable
+                    {% else %}
+                    High - Muggy conditions
+                    {% endif %}
+                  </p>
+                </div>
+
+                <div class="info-item">
+                  <i class="fas fa-compress-arrows-alt"></i>
+                  <h3>Pressure</h3>
+                  <h5>{{ data.pressure }} hPa</h5>
+                  <p class="sub-value">
+                    {% if data.pressure < 1013 %}
+                    Low pressure
+                    {% else %}
+                    High pressure
+                    {% endif %}
+                  </p>
+                </div>
+
+                <div class="info-item">
+                  <i class="fas fa-eye"></i>
+                  <h3>Visibility</h3>
+                  <h5>{{ data.visibility_km }} km</h5>
+                  <p class="sub-value">{{ data.visibility_miles }} miles</p>
+                </div>
+
+                <div class="info-item">
+                  <i class="fas fa-cloud"></i>
+                  <h3>Cloudiness</h3>
+                  <h5>{{ data.cloudiness }}%</h5>
+                  <p class="sub-value">Cloud coverage</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Wind Information -->
+            <div class="additional-info">
+              <h2 class="section-title">Wind Information</h2>
+              <div class="weather-info">
+                <div class="info-item">
+                  <i class="fas fa-wind"></i>
+                  <h3>Wind Speed</h3>
+                  <h5>{{ data.wind_speed_kmh }} km/h</h5>
+                  <p class="sub-value">{{ data.wind_speed_mph }} mph | {{ data.wind_speed_ms }} m/s</p>
+                </div>
+
+                <div class="info-item">
+                  <i class="fas fa-compass"></i>
+                  <h3>Wind Direction</h3>
+                  <h5>{{ data.wind_direction }}</h5>
+                  <p class="sub-value">{{ data.wind_deg }}°</p>
+                </div>
+
+                {% if data.wind_gust > 0 %}
+                <div class="info-item">
+                  <i class="fas fa-wind"></i>
+                  <h3>Wind Gust</h3>
+                  <h5>{{ data.wind_gust }} km/h</h5>
+                  <p class="sub-value">Maximum gust speed</p>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Sun Times -->
+            <div class="additional-info">
+              <h2 class="section-title">Sun Times</h2>
+              <div class="sun-times">
+                <div class="sun-time-box">
+                  <i class="fas fa-sun"></i>
+                  <h3>SUNRISE</h3>
+                  <h5>{{ data.sunrise }}</h5>
+                </div>
+                <div class="sun-time-box">
+                  <i class="fas fa-moon"></i>
+                  <h3>SUNSET</h3>
+                  <h5>{{ data.sunset }}</h5>
+                </div>
+              </div>
+            </div>
+
+            <!-- Additional Atmospheric Data -->
+            {% if data.sea_level != 'N/A' or data.grnd_level != 'N/A' %}
+            <div class="additional-info">
+              <h2 class="section-title">Advanced Pressure Data</h2>
+              <div class="weather-info">
+                {% if data.sea_level != 'N/A' %}
+                <div class="info-item">
+                  <i class="fas fa-water"></i>
+                  <h3>Sea Level Pressure</h3>
+                  <h5>{{ data.sea_level }} hPa</h5>
+                </div>
+                {% endif %}
+
+                {% if data.grnd_level != 'N/A' %}
+                <div class="info-item">
+                  <i class="fas fa-mountain"></i>
+                  <h3>Ground Level Pressure</h3>
+                  <h5>{{ data.grnd_level }} hPa</h5>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
+
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <script>
+    // Show loading animation on form submit
+    document.getElementById('weatherForm').addEventListener('submit', function() {
+      document.getElementById('loading').classList.add('active');
+    });
+
+    // Generate random particles
+    const particles = document.querySelector('.particles');
+    for (let i = 0; i < 15; i++) {
+      const particle = document.createElement('div');
+      particle.className = 'particle';
+      particle.style.width = Math.random() * 15 + 5 + 'px';
+      particle.style.height = particle.style.width;
+      particle.style.left = Math.random() * 100 + '%';
+      particle.style.animationDelay = Math.random() * 15 + 's';
+      particle.style.animationDuration = Math.random() * 10 + 10 + 's';
+      particles.appendChild(particle);
+    }
+
+    // Add smooth scroll animation
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  </script>
+
+</body>
+
+</html>
